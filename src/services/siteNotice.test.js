@@ -12,6 +12,7 @@ import {
   formatNoticeExpiry,
   getReasonMeta,
   isNoticeActive,
+  resolveNoticeExpiresAt,
 } from "./siteNotice.js";
 
 describe("siteNotice helpers", () => {
@@ -57,5 +58,17 @@ describe("siteNotice helpers", () => {
     expect(getReasonMeta("closed").blocksOrdering).toBe(true);
     expect(getReasonMeta("delay").blocksOrdering).toBe(false);
     expect(getReasonMeta("unknown").key).toBe("other");
+  });
+
+  it("preserves original future expiry on text-only edits without restarting 24h countdown", () => {
+    const now = Date.UTC(2026, 11, 23, 18, 0, 0);
+    const originalExpiry = now + 6 * 60 * 60 * 1000;
+    expect(resolveNoticeExpiresAt({ ttl: "24h", preserveExpiresAt: originalExpiry, nowMs: now })).toBe(
+      originalExpiry
+    );
+    expect(resolveNoticeExpiresAt({ ttl: "24h", preserveExpiresAt: now - 1000, nowMs: now })).toBe(
+      now + 24 * 60 * 60 * 1000
+    );
+    expect(resolveNoticeExpiresAt({ ttl: "permanent", preserveExpiresAt: null, nowMs: now })).toBeNull();
   });
 });

@@ -133,7 +133,18 @@ export function subscribeToSiteNotice(callback) {
   );
 }
 
-export async function publishSiteNoticeInFirebase({ reason = "closed", message = "", ttl = "24h" }) {
+export function resolveNoticeExpiresAt({ ttl = "24h", preserveExpiresAt, nowMs = Date.now() }) {
+  if (preserveExpiresAt === null && ttl === "permanent") return null;
+  if (typeof preserveExpiresAt === "number" && preserveExpiresAt > nowMs) return preserveExpiresAt;
+  return computeNoticeExpiresAt(ttl, nowMs);
+}
+
+export async function publishSiteNoticeInFirebase({
+  reason = "closed",
+  message = "",
+  ttl = "24h",
+  preserveExpiresAt,
+}) {
   const trimmed = String(message || "").trim();
   if (!trimmed) throw new Error("יש להזין נוסח הודעה");
   const now = Date.now();
@@ -142,7 +153,7 @@ export async function publishSiteNoticeInFirebase({ reason = "closed", message =
     reason,
     message: trimmed,
     ttl,
-    expiresAt: computeNoticeExpiresAt(ttl, now),
+    expiresAt: resolveNoticeExpiresAt({ ttl, preserveExpiresAt, nowMs: now }),
     updatedAt: now,
   });
 }

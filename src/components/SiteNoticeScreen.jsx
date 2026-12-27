@@ -15,6 +15,7 @@ export default function SiteNoticeScreen({ notice, nowMs, isMobile = false }) {
   const [reason, setReason] = useState("closed");
   const [message, setMessage] = useState(NOTICE_REASONS[0].defaultMessage);
   const [ttl, setTtl] = useState("24h");
+  const [editingExpiry, setEditingExpiry] = useState(null);
   const [saving, setSaving] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [feedback, setFeedback] = useState(null); // { type: "ok" | "err", text: string }
@@ -41,7 +42,10 @@ export default function SiteNoticeScreen({ notice, nowMs, isMobile = false }) {
         reason,
         message,
         ttl,
+        preserveExpiresAt:
+          editingExpiry && editingExpiry.ttl === ttl ? editingExpiry.expiresAt : undefined,
       });
+      setEditingExpiry(null);
       setFeedback({ type: "ok", text: "ההודעה פורסמה ומוצגת כעת ללקוחות באתר." });
     } catch (err) {
       console.error("Failed to publish site notice:", err);
@@ -53,9 +57,11 @@ export default function SiteNoticeScreen({ notice, nowMs, isMobile = false }) {
 
   const handleEditActive = () => {
     if (!notice) return;
+    const activeTtl = notice.ttl || "24h";
     setReason(notice.reason || "other");
     setMessage(notice.message || "");
-    setTtl(notice.ttl || "24h");
+    setTtl(activeTtl);
+    setEditingExpiry({ ttl: activeTtl, expiresAt: notice.expiresAt ?? null });
     setFeedback(null);
     textareaRef.current?.focus();
     textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -67,6 +73,7 @@ export default function SiteNoticeScreen({ notice, nowMs, isMobile = false }) {
     setFeedback(null);
     try {
       await clearSiteNoticeInFirebase();
+      setEditingExpiry(null);
       setFeedback({ type: "ok", text: "ההודעה בוטלה והוסרה מהאתר." });
     } catch (err) {
       console.error("Failed to clear site notice:", err);
@@ -218,7 +225,10 @@ export default function SiteNoticeScreen({ notice, nowMs, isMobile = false }) {
                     type="button"
                     role="radio"
                     aria-checked={checked}
-                    onClick={() => setTtl(item.key)}
+                    onClick={() => {
+                      setTtl(item.key);
+                      setEditingExpiry(null);
+                    }}
                     style={chipBtnStyle(checked)}
                   >
                     <span aria-hidden="true" style={radioDotStyle(checked)}>
