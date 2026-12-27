@@ -226,8 +226,10 @@ export default function SiteNoticeScreen({ notice, nowMs, isMobile = false }) {
                     role="radio"
                     aria-checked={checked}
                     onClick={() => {
-                      setTtl(item.key);
-                      setEditingExpiry(null);
+                      if (item.key !== ttl) {
+                        setTtl(item.key);
+                        setEditingExpiry(null);
+                      }
                     }}
                     style={chipBtnStyle(checked)}
                   >
