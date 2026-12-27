@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../firebase", () => ({ db: {} }));
+vi.mock("./auth", () => ({ ensureAnonymousAuth: vi.fn(() => Promise.resolve()) }));
 vi.mock("firebase/firestore", () => ({
   doc: vi.fn(),
   onSnapshot: vi.fn(),
