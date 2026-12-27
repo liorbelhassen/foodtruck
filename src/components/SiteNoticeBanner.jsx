@@ -7,6 +7,7 @@ export default function SiteNoticeBanner({
   notice,
   nowMs,
   isMobile = false,
+  compact = false,
   onOpenContacts,
   onOpenCerts,
   onOpenPrivacy,
@@ -16,8 +17,8 @@ export default function SiteNoticeBanner({
   const reasonMeta = getReasonMeta(notice.reason);
   const expiryText = formatNoticeExpiry(notice.expiresAt, nowMs);
 
-  // Non-blocking notice (delay / delivery hours / other): compact prominent banner above menu
-  if (!reasonMeta.blocksOrdering) {
+  // Non-blocking notice (or compact banner while customer has an active order/cart)
+  if (!reasonMeta.blocksOrdering || compact) {
     return (
       <div
         role="status"

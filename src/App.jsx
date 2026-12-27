@@ -163,6 +163,8 @@ export default function App() {
   const isDesktop = viewportWidth > 900;
   const activeCustomerOrder =
     customerOrderId ? firebaseOrders.find((order) => order.id === customerOrderId) || null : null;
+  const shouldReplaceOrderingScreen =
+    isOrderingBlockedByNotice && !activeCustomerOrder && cart.length === 0;
   const lastCreatedOrderNumber =
     firebaseOrders.find((order) => order.id === customerOrderId)?.orderNumber ?? "-";
   const shouldTrackCustomerPresence = !!user?.isAnonymous && screen === "customer";
@@ -846,7 +848,7 @@ export default function App() {
 
       <div>
         {activeScreen === "customer" &&
-          (isOrderingBlockedByNotice ? (
+          (shouldReplaceOrderingScreen ? (
             <SiteNoticeBanner
               notice={siteNotice}
               nowMs={noticeNowMs}
@@ -862,6 +864,7 @@ export default function App() {
                   notice={siteNotice}
                   nowMs={noticeNowMs}
                   isMobile={isMobile}
+                  compact
                 />
               )}
               <CustomerScreen
