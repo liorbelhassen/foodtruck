@@ -11,7 +11,7 @@ import {
 
 const DEFAULT_PRESET_MESSAGES = new Set(NOTICE_REASONS.map((r) => r.defaultMessage).filter(Boolean));
 
-export default function SiteNoticeScreen({ notice, nowMs, adminEmail = null, isMobile = false }) {
+export default function SiteNoticeScreen({ notice, nowMs, isMobile = false }) {
   const [reason, setReason] = useState("closed");
   const [message, setMessage] = useState(NOTICE_REASONS[0].defaultMessage);
   const [ttl, setTtl] = useState("24h");
@@ -41,7 +41,6 @@ export default function SiteNoticeScreen({ notice, nowMs, adminEmail = null, isM
         reason,
         message,
         ttl,
-        updatedBy: adminEmail,
       });
       setFeedback({ type: "ok", text: "ההודעה פורסמה ומוצגת כעת ללקוחות באתר." });
     } catch (err) {
@@ -67,7 +66,7 @@ export default function SiteNoticeScreen({ notice, nowMs, adminEmail = null, isM
     setClearing(true);
     setFeedback(null);
     try {
-      await clearSiteNoticeInFirebase(adminEmail);
+      await clearSiteNoticeInFirebase();
       setFeedback({ type: "ok", text: "ההודעה בוטלה והוסרה מהאתר." });
     } catch (err) {
       console.error("Failed to clear site notice:", err);

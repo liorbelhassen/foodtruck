@@ -959,7 +959,6 @@ export default function App() {
             <SiteNoticeScreen
               notice={siteNotice}
               nowMs={noticeNowMs}
-              adminEmail={user?.email || null}
               isMobile={isMobile}
             />
           ) : (

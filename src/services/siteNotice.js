@@ -133,7 +133,7 @@ export function subscribeToSiteNotice(callback) {
   );
 }
 
-export async function publishSiteNoticeInFirebase({ reason = "closed", message = "", ttl = "24h", updatedBy = null }) {
+export async function publishSiteNoticeInFirebase({ reason = "closed", message = "", ttl = "24h" }) {
   const trimmed = String(message || "").trim();
   if (!trimmed) throw new Error("יש להזין נוסח הודעה");
   const now = Date.now();
@@ -144,18 +144,12 @@ export async function publishSiteNoticeInFirebase({ reason = "closed", message =
     ttl,
     expiresAt: computeNoticeExpiresAt(ttl, now),
     updatedAt: now,
-    updatedBy: updatedBy || null,
   });
 }
 
-export async function clearSiteNoticeInFirebase(updatedBy = null) {
-  await setDoc(
-    siteNoticeRef,
-    {
-      active: false,
-      updatedAt: Date.now(),
-      updatedBy: updatedBy || null,
-    },
-    { merge: true }
-  );
+export async function clearSiteNoticeInFirebase() {
+  await setDoc(siteNoticeRef, {
+    active: false,
+    updatedAt: Date.now(),
+  });
 }
