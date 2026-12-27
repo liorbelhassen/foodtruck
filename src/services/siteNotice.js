@@ -1,5 +1,6 @@
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { ensureAnonymousAuth } from "./auth";
 
 const siteNoticeRef = doc(db, "siteNotice", "current");
 const ISRAEL_TZ = "Asia/Jerusalem";
@@ -147,6 +148,7 @@ export async function publishSiteNoticeInFirebase({
 }) {
   const trimmed = String(message || "").trim();
   if (!trimmed) throw new Error("יש להזין נוסח הודעה");
+  await ensureAnonymousAuth();
   const now = Date.now();
   await setDoc(siteNoticeRef, {
     active: true,
@@ -159,6 +161,7 @@ export async function publishSiteNoticeInFirebase({
 }
 
 export async function clearSiteNoticeInFirebase() {
+  await ensureAnonymousAuth();
   await setDoc(siteNoticeRef, {
     active: false,
     updatedAt: Date.now(),

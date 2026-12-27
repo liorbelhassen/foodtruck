@@ -9,7 +9,6 @@ import KitchenScreen from "./components/KitchenScreen.jsx";
 import AnalyticsScreen from "./components/AnalyticsScreen.jsx";
 import DeliveryScreen from "./components/DeliveryScreen.jsx";
 import SiteNoticeBanner from "./components/SiteNoticeBanner.jsx";
-import SiteNoticeScreen from "./components/SiteNoticeScreen.jsx";
 import { getReasonMeta, isNoticeActive, subscribeToSiteNotice } from "./services/siteNotice.js";
 
 import { auth, db, rtdb } from "./firebase";
@@ -117,14 +116,7 @@ export default function App() {
   const [adminLoginError, setAdminLoginError] = useState("");
   const [isAdminLoggingIn, setIsAdminLoggingIn] = useState(false);
 
-  const [screen, setScreen] = useState(() => {
-    if (typeof window !== "undefined") {
-      const path = window.location.pathname.replace(/\/$/, "");
-      const hash = window.location.hash.replace(/\/$/, "");
-      if (path === "/admin/notice" || hash === "#/admin/notice") return "notice";
-    }
-    return "customer";
-  });
+  const [screen, setScreen] = useState("customer");
   const [firebaseOrders, setFirebaseOrders] = useState([]);
   const [menuRatingsByItemId, setMenuRatingsByItemId] = useState({});
 
@@ -835,7 +827,6 @@ export default function App() {
             ["delivery", "🛵", "משלוחים", firebaseOrders.filter((o) => o.deliveryTime && !o.dispatchedAt && o.status !== "delivered").length],
             ["inventory", "📦", "מלאי", 0],
             ["analytics", "📊", "דוחות", 0],
-            ["notice", "📢", "הודעה", 0],
           ].map(([key, icon, label, count]) => (
             <button key={key} type="button" onClick={() => setScreen(key)} style={navBtn(screen === key)}>
               <span aria-hidden="true">{icon}</span>
@@ -951,19 +942,6 @@ export default function App() {
         {activeScreen === "delivery" &&
           (isAdmin ? (
             <DeliveryScreen orders={firebaseOrders} />
-          ) : (
-            <div style={{ padding: "20px", borderRadius: "20px", background: "rgba(255,255,255,0.92)", border: "1px solid #dbe7e4", fontWeight: 700 }}>
-              צריך להתחבר
-            </div>
-          ))}
-
-        {activeScreen === "notice" &&
-          (isAdmin ? (
-            <SiteNoticeScreen
-              notice={siteNotice}
-              nowMs={noticeNowMs}
-              isMobile={isMobile}
-            />
           ) : (
             <div style={{ padding: "20px", borderRadius: "20px", background: "rgba(255,255,255,0.92)", border: "1px solid #dbe7e4", fontWeight: 700 }}>
               צריך להתחבר

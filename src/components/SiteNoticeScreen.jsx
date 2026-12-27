@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ensureAnonymousAuth } from "../services/auth.js";
 import {
   clearSiteNoticeInFirebase,
   formatNoticeExpiry,
@@ -7,11 +8,17 @@ import {
   NOTICE_REASONS,
   NOTICE_TTLS,
   publishSiteNoticeInFirebase,
+  subscribeToSiteNotice,
 } from "../services/siteNotice.js";
 
 const DEFAULT_PRESET_MESSAGES = new Set(NOTICE_REASONS.map((r) => r.defaultMessage).filter(Boolean));
 
-export default function SiteNoticeScreen({ notice, nowMs, isMobile = false }) {
+export default function SiteNoticeScreen() {
+  const [notice, setNotice] = useState(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [viewportWidth, setViewportWidth] = useState(
+    typeof window !== "undefined" ? window.innerWidth : 1280
+  );
   const [reason, setReason] = useState("closed");
   const [message, setMessage] = useState(NOTICE_REASONS[0].defaultMessage);
   const [ttl, setTtl] = useState("24h");
@@ -20,6 +27,29 @@ export default function SiteNoticeScreen({ notice, nowMs, isMobile = false }) {
   const [clearing, setClearing] = useState(false);
   const [feedback, setFeedback] = useState(null); // { type: "ok" | "err", text: string }
   const textareaRef = useRef(null);
+
+  const isMobile = viewportWidth <= 700;
+
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    ensureAnonymousAuth().catch(console.error);
+    const unsubscribe = subscribeToSiteNotice((nextNotice) => {
+      setNotice(nextNotice);
+      setNowMs(Date.now());
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!notice?.active || notice?.expiresAt == null) return undefined;
+    const timer = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, [notice?.active, notice?.expiresAt]);
 
   const active = isNoticeActive(notice, nowMs);
 
@@ -87,17 +117,71 @@ export default function SiteNoticeScreen({ notice, nowMs, isMobile = false }) {
 
   return (
     <div
+      dir="rtl"
       style={{
-        maxWidth: 780,
-        width: "100%",
-        margin: "6px auto 20px",
-        display: "flex",
-        flexDirection: "column",
-        gap: 18,
-        direction: "rtl",
+        minHeight: "100vh",
+        padding: isMobile ? "12px 12px 24px" : "14px 18px 32px",
+        boxSizing: "border-box",
+        background: "linear-gradient(180deg, #faf3ea 0%, #f5eadc 100%)",
         textAlign: "right",
       }}
     >
+      {/* Shared Brand Header */}
+      <header
+        style={{
+          maxWidth: 780,
+          margin: "0 auto 16px",
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: isMobile ? "8px 12px" : "10px 16px",
+          background: "#2b2118",
+          color: "white",
+          borderRadius: 18,
+          boxShadow: "0 10px 24px rgba(43,33,24,0.18)",
+        }}
+      >
+        <img
+          src="/logo.png"
+          alt="הנחשוניה"
+          style={{ height: 42, width: 42, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }}
+        />
+        <span style={{ fontWeight: 900, fontSize: isMobile ? 16 : 18, color: "#f39a3d", lineHeight: 1.25 }}>
+          הנחשוניה
+          {isMobile ? <br /> : " | "}
+          <span style={{ color: "#f3e3cf", fontWeight: 700, fontSize: isMobile ? 12.5 : 15 }}>
+            בני דקלים | אוכלים טוב, עושים טוב!
+          </span>
+        </span>
+        <a
+          href="/"
+          style={{
+            marginInlineStart: "auto",
+            padding: "7px 14px",
+            borderRadius: 999,
+            background: "rgba(243,227,207,0.14)",
+            border: "1px solid rgba(243,227,207,0.3)",
+            color: "#f3e3cf",
+            textDecoration: "none",
+            fontWeight: 800,
+            fontSize: 13,
+            whiteSpace: "nowrap",
+          }}
+        >
+          צפייה באתר ←
+        </a>
+      </header>
+
+      <div
+        style={{
+          maxWidth: 780,
+          width: "100%",
+          margin: "0 auto",
+          display: "flex",
+          flexDirection: "column",
+          gap: 18,
+        }}
+      >
       {/* Publish Notice Form Card */}
       <div
         style={{
@@ -432,6 +516,7 @@ export default function SiteNoticeScreen({ notice, nowMs, isMobile = false }) {
           אין כרגע הודעה פעילה באתר — הלקוחות רואים את עמוד ההזמנות כרגיל.
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -3,18 +3,34 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import PodtrackDebtScreen from './components/PodtrackDebtScreen.jsx'
 
-// #/podtrack-debt: public, login-free page reachable by direct link only (never linked in the UI).
-// App is imported dynamically so this page never loads Firebase / anonymous auth / visit logging.
-const isDebtPage = () => window.location.hash.replace(/\/$/, '') === '#/podtrack-debt'
-const onDebtPage = isDebtPage()
+// Hidden, login-free pages reachable by direct link only (never linked in the UI):
+// - #/podtrack-debt: public financial view (never loads Firebase / auth / visit logging)
+// - #/notice: standalone site-notice management page
+const getHiddenRoute = () => {
+  const hash = window.location.hash.replace(/\/$/, '')
+  if (hash === '#/podtrack-debt') return 'debt'
+  if (hash === '#/notice') return 'notice'
+  return 'app'
+}
+
+const currentRoute = getHiddenRoute()
 const root = createRoot(document.getElementById('root'))
 
-if (onDebtPage) {
+if (currentRoute === 'debt') {
   root.render(
     <StrictMode>
       <PodtrackDebtScreen />
     </StrictMode>,
   )
+} else if (currentRoute === 'notice') {
+  import('./components/SiteNoticeScreen.jsx').then((mod) => {
+    const SiteNoticeScreen = mod.default
+    root.render(
+      <StrictMode>
+        <SiteNoticeScreen />
+      </StrictMode>,
+    )
+  })
 } else {
   import('./App.jsx').then((mod) => {
     const App = mod.default
@@ -26,4 +42,6 @@ if (onDebtPage) {
   })
 }
 
-window.addEventListener('hashchange', () => { if (isDebtPage() !== onDebtPage) window.location.reload() })
+window.addEventListener('hashchange', () => {
+  if (getHiddenRoute() !== currentRoute) window.location.reload()
+})
