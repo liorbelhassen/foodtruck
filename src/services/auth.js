@@ -12,6 +12,9 @@ import { auth } from "../firebase";
 const googleProvider = new GoogleAuthProvider();
 
 export async function ensureAnonymousAuth() {
+  if (typeof auth.authStateReady === "function") {
+    await auth.authStateReady();
+  }
   // אם כבר יש משתמש — לא עושים כלום
   if (auth.currentUser) return auth.currentUser;
 
