@@ -66,6 +66,10 @@ function parseDebt(table) {
 }
 
 const fmtIls = (n) => `₪${n.toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fmtSignedIls = (n) =>
+  n < 0
+    ? `-₪${Math.abs(n).toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : fmtIls(n);
 
 const cell = { padding: "10px 12px", borderBottom: `1px solid ${THEME.borderSoft}`, textAlign: "right" };
 const head = { ...cell, color: THEME.textMuted, fontWeight: 700, fontSize: 13, background: THEME.surfaceAlt };
@@ -99,6 +103,9 @@ export default function PodtrackDebtScreen() {
 
   const reload = () => { setState({ loading: true }); setReloadKey((k) => k + 1); };
   const { loading, error, data, cash, cashError, at } = state;
+  const currentBalance = cash != null && data != null ? roundCents(cash - data.total) : null;
+  const currentBalanceColor =
+    currentBalance == null ? THEME.text : currentBalance < 0 ? "#dc2626" : currentBalance > 0 ? "#15803d" : THEME.text;
   const retryBtn = <button onClick={reload} style={{ background: THEME.accent, color: "white", border: 0, borderRadius: 999, padding: "8px 18px", fontSize: 14, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>נסה שוב</button>;
   const updated = at && <div style={{ color: THEME.textMuted, fontSize: 12, marginTop: 10 }}>עודכן: {at.toLocaleString("he-IL", { timeZone: "Asia/Jerusalem" })}</div>;
 
@@ -107,6 +114,23 @@ export default function PodtrackDebtScreen() {
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <h1 style={{ margin: "0 0 6px", fontSize: 26, fontWeight: 900, color: THEME.text }}>מאזן - דוח רווח והפסד - Food TRACK</h1>
         <p style={{ color: THEME.textSoft, fontSize: 14, margin: "0 0 24px" }}>הנתונים נטענים ישירות מהגיליון בכל רענון של העמוד.</p>
+
+        <div style={{ background: CARD_BG, border: `1px solid ${THEME.border}`, borderRadius: 18, padding: "28px 24px", marginBottom: 20, textAlign: "center" }}>
+          <div style={{ color: THEME.textSoft, fontSize: 16, marginBottom: 8, fontWeight: 700 }}>מצב נוכחי</div>
+          {loading && <div style={{ fontSize: 18, color: THEME.textMuted }}>טוען נתונים…</div>}
+          {!loading && currentBalance == null && (
+            <div>
+              <div style={{ color: THEME.danger, fontSize: 15, marginBottom: 12 }}>{error || cashError || "טעינת הנתונים נכשלה"}</div>
+              {retryBtn}
+            </div>
+          )}
+          {currentBalance != null && (
+            <div style={{ fontSize: 48, fontWeight: 900, direction: "ltr", color: currentBalanceColor }}>
+              {fmtSignedIls(currentBalance)}
+            </div>
+          )}
+          {updated}
+        </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
         <div style={{ flex: "1 1 240px", background: CARD_BG, border: `1px solid ${THEME.border}`, borderRadius: 18, padding: "28px 24px", textAlign: "center" }}>
